@@ -18,18 +18,17 @@ async function req(url, opt = {}, tries = 3) {
 }
 
 // 큰 지역 이름 맞추기
-const REGIONS = ['서울', '경기', '인천', '강원', '충청', '전라', '경북', '경남', '제주']
-function regionOf(text = '') {
-  const t = text.replace(/\s/g, '')
+const REGIONS = ['서울', '경기·인천', '강원', '충청', '전라', '경북·대구', '경남·부산', '제주']
+function regionOf(text) {
+  const t = String(text || '').replace(/\s/g, '')
   if (/서울/.test(t)) return '서울'
-  if (/인천/.test(t)) return '인천'
-  if (/경기/.test(t)) return '경기'
+  if (/인천|경기/.test(t)) return '경기·인천'
   if (/강원/.test(t)) return '강원'
   if (/대전|세종|충청|충북|충남/.test(t)) return '충청'
   if (/광주|전라|전북|전남/.test(t)) return '전라'
   if (/제주/.test(t)) return '제주'
-  if (/대구|경북|경상북/.test(t)) return '경북'
-  if (/부산|울산|경남|경상남|경상/.test(t)) return '경남'
+  if (/대구|경북|경상북/.test(t)) return '경북·대구'
+  if (/부산|울산|경남|경상남|경상/.test(t)) return '경남·부산'
   return ''
 }
 
@@ -52,16 +51,32 @@ try {
   log('CGV count', out.filter(x => x.chain === 'cgv').length, 'groups', [...new Set(out.filter(x => x.chain === 'cgv').map(x => x.group))].join('|'))
 } catch (e) { log('CGV list failed', e.message) }
 
+/* 메가박스: 목록 주소 탐색 */
+try {
+  const r = await req('https://www.megabox.co.kr/theater/list')
+  const html = await r.text()
+  const ms = [...html.matchAll(/brchNo=(\d{4})[^>]*>([^<]{1,30})</g)].slice(0, 8).map(m => m[1] + ':' + m[2].trim())
+  log('MEGA html', html.length, JSON.stringify(ms))
+  const i = html.indexOf('brchNo'); log('MEGA html snip', html.slice(Math.max(0, i - 300), i + 500).replace(/\s+/g, ' '))
+} catch (e) { log('MEGA html failed', e.message) }
+try {
+  const body = JSON.stringify({ masterType: 'brch', detailType: 'area', brchNo: '1372', firstAt: 'N', brchNo1: '1372', crtDe: '20261130', playDe: '20261201' })
+  const r = await req('https://www.megabox.co.kr/on/oh/ohc/Brch/schedulePage.do', { method: 'POST', body, headers: { 'Content-Type': 'application/json;charset=UTF-8' } })
+  const j = await r.json()
+  log('MEGA schedulePage keys', Object.keys(j).join(','), JSON.stringify(j.megaMap ? Object.keys(j.megaMap) : '').slice(0, 300))
+  for (const k of Object.keys(j.megaMap || j)) { const v = (j.megaMap || j)[k]; if (Array.isArray(v) && v.length) log('MEGA arr', k, v.length, JSON.stringify(v[0]).slice(0, 300)) }
+} catch (e) { log('MEGA schedulePage failed', e.message) }
+
 /* 메가박스 */
 const mega = new Map()
 for (const area of ['10', '30', '35', '45', '55', '65', '70', '80']) {
   try {
     const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '')
-    const body = new URLSearchParams({ playDe: d, sellChnlCd: 'ONLINE', brchNoListCnt: '0', areaCd1: area, spclbYn1: 'N', theabKindCd1: '' })
+    const body = new URLSearchParams({ playDe: d, sellChnlCd: 'ONLINE', brchNoListCnt: '1', areaCd1: area, spclbYn1: 'N', theabKindCd1: '', brchNo1: '' })
     const r = await req('https://www.megabox.co.kr/on/oh/ohb/SimpleBooking/selectBokdList.do', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' } })
     const j = await r.json()
     const list = j.areaBrchList || []
-    if (area === '10') log('MEGA sample', JSON.stringify(list.slice(0, 2)))
+    if (area === '10') log('MEGA sample', Object.keys(j).join(','), JSON.stringify(list.slice(0, 2)))
     list.forEach(b => { if (b.brchNo && !mega.has(b.brchNo)) mega.set(b.brchNo, { code: b.brchNo, name: (b.brchNm || '').replace(/&amp;/g, '&'), areaCd: b.areaCd, areaNm: b.areaCdNm || b.areaNm || '' }) })
     log('MEGA area', area, list.length)
   } catch (e) { log('MEGA area failed', area, e.message) }
@@ -94,8 +109,10 @@ try {
   for (const c of items) {
     if (!c.CinemaID || seen.has(String(c.CinemaID))) continue
     seen.add(String(c.CinemaID))
-    out.push({ chain: 'lotte', code: `${c.DivisionCode}|${c.DetailDivisionCode}|${c.CinemaID}`, name: c.CinemaNameKR, group: c.DetailDivisionNameKR || '', region: regionOf(c.CinemaAddrSummary) || regionOf(c.DetailDivisionNameKR), lat: +c.Latitude || undefined, lng: +c.Longitude || undefined, address: c.CinemaAddrSummary || '', div: c.DivisionCode })
+    const LR = { '0001': '서울', '0002': '경기·인천', '0003': '충청', '0004': '전라', '0005': '경남·부산', '0006': '경북·대구', '0007': '강원', '0008': '제주' }
+    out.push({ chain: 'lotte', code: `${c.DivisionCode}|${c.DetailDivisionCode}|${c.CinemaID}`, name: c.CinemaNameKR, group: c.DetailDivisionCode, region: c.DivisionCode === 1 ? (LR[c.DetailDivisionCode] || '') : '', lat: +c.Latitude || undefined, lng: +c.Longitude || undefined, address: c.CinemaAddrSummary || '', div: c.DivisionCode })
   }
+  log('LOTTE details', JSON.stringify([...new Set(items.map(c => c.DivisionCode + '/' + c.DetailDivisionCode))]), 'sample names per detail', JSON.stringify(Object.fromEntries([...new Set(items.map(c => c.DetailDivisionCode))].map(d => [d, items.filter(c => c.DetailDivisionCode === d).slice(0, 4).map(c => c.DivisionCode + c.CinemaNameKR)]))))
   log('LOTTE count', seen.size, 'divs', [...new Set(items.map(c => c.DivisionCode + ':' + (c.DivisionNameKR || '')))].join('|'))
   // 영화 코드 없이 극장 하나의 회차 전체가 오는지 확인
   const one = out.find(x => x.chain === 'lotte')

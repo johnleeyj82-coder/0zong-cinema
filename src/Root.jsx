@@ -10,7 +10,7 @@ import RecordsHub from './RecordsHub.jsx'
 import UpdateBanner from './UpdateBanner.jsx'
 import { useMarathon } from './marathon/store.js'
 import { ensureLists } from './marathon/lists.js'
-import { MapPin, Clock, Star, Ticket, GearSix } from '@phosphor-icons/react'
+import { MapPin, Clock, Star, Ticket, GearSix, FilmSlate } from '@phosphor-icons/react'
 import './marathon/marathon.css'
 
 /** 아래 탭: 가운데 마라톤이 중심 */
@@ -66,7 +66,7 @@ export default function Root() {
         <nav className="dock" aria-label="화면">
           {TABS.map(t => t.center ? (
             <button key={t.key} className={`dock-center ${tab === t.key ? 'on' : ''}`} onClick={() => go(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
-              <span className="hole" aria-hidden><i /></span>
+              <span className="hole" aria-hidden><FilmSlate size={24} weight="fill" /></span>
               <span className="lb">{t.label}</span>
             </button>
           ) : (

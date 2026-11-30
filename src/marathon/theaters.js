@@ -10,8 +10,8 @@ import COORDS from './coords.json'
 export const CHAINS = {
   cgv: { label: 'CGV', short: 'CGV', color: '#e5483d' },
   mega: { label: '메가박스', short: '메가', color: '#9b7bea' },
-  lotte: { label: '롯데시네마', short: '롯데', color: '#ff8a3d' },
-  dtryx: { label: '독립·예술', short: '독립', color: '#7fc8a9' },
+  lotte: { label: '롯데시네마', short: '롯데', color: '#d9467a' },
+  dtryx: { label: '독립·예술', short: '독립', color: '#5fae7e' },
   cineq: { label: '씨네Q', short: '씨네Q', color: '#4fb3d9' },
 }
 export const CHAIN_ORDER = ['cgv', 'mega', 'lotte', 'dtryx', 'cineq']

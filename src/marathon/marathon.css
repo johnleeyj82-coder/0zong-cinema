@@ -321,3 +321,13 @@
 .set-full{padding:7px 12px;border-radius:9px;background:var(--surf2);font-weight:700;font-size:13px}
 .set-full.off{color:var(--mute)}
 .mm-chip small{color:var(--mute);font-size:11px;margin-left:2px}
+
+/* 업데이트 배너 */
+.upd{display:flex;align-items:center;gap:4px;margin:8px 12px 0;padding:4px 4px 4px 0;border-radius:14px;background:var(--acc);color:var(--acc-ink)}
+.upd-go{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 14px;text-align:left;color:var(--acc-ink)!important}
+.upd-go b{font-size:14.5px}
+.upd-go span{font-size:12px;opacity:.75}
+.upd-x{width:36px;height:36px;border-radius:10px;color:var(--acc-ink)!important;font-size:14px}
+.set-paste{margin-top:10px;background:var(--surf);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:10px;font:12px 'IBM Plex Mono',monospace;resize:vertical}
+.mm-row label.mm-btn{display:inline-block;cursor:pointer}
+.set-ver{margin-top:22px}

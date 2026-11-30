@@ -35,6 +35,12 @@
         </provider>
     </application>
 
+    <!-- 업데이트 배너에서 Obtainium이 설치돼 있는지 확인하고 열기 위해 필요해요 (Android 11+) -->
+    <queries>
+        <package android:name="dev.imranr.obtainium" />
+        <package android:name="dev.imranr.obtainium.fdroid" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

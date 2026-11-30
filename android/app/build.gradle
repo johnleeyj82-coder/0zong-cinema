@@ -7,8 +7,9 @@ android {
         applicationId "com.zong.cinema"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI가 -PversionCode / -PversionName 으로 넣어줘요 (릴리스마다 1씩 올라감)
+        versionCode((project.findProperty('versionCode') ?: '1').toInteger())
+        versionName(project.findProperty('versionName') ?: '0.1.0-dev')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,26 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 릴리스 빌드가 린트 경고로 멈추지 않게
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+    // 릴리스 서명: 키 파일은 저장소에 없고, CI가 Secrets에서 꺼내 KEYSTORE_FILE 경로로 넘겨줘요
+    def ksFile = System.getenv('KEYSTORE_FILE')
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv('KEYSTORE_PASS')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'cineday'
+                keyPassword System.getenv('KEYSTORE_PASS')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (ksFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

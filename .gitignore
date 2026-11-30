@@ -28,3 +28,9 @@ dist-ssr
 .env.*
 !.env.example
 dist-preview
+
+# 서명 키는 절대 커밋하지 않아요
+*.jks
+*.keystore
+*.p12
+KEYSTORE_*.txt

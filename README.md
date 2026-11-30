@@ -27,10 +27,29 @@ If you are developing a production application, we recommend using TypeScript wi
 
 회차가 끝나고 10분 뒤에 "채점하러 가기" 알림이 와요.
 
-### APK 받기
+### 자동 업데이트 (GitHub 릴리스 + Obtainium)
 
-`feat/marathon-app` 또는 `main`에 올리면 GitHub Actions가 APK를 만들어 **Releases**에 올려요.
-휴대폰에서 Releases의 `cineday.apk`를 받아 설치하면 돼요. 처음 한 번은 "출처를 알 수 없는 앱 설치"를 허용해야 해요.
+`main`에 push할 때마다 GitHub Actions가 버전을 하나 올리고(`v0.1.N`), 고정 키로 서명한 `CINEDAY-0.1.N.apk`를 **Releases**에 올려요.
+같은 키로 서명하니까 새 버전을 지우지 않고 덮어 설치할 수 있어요.
+
+**서명 키 Secrets** (저장소 Settings > Secrets and variables > Actions > New repository secret)
+
+| 이름 | 값 |
+|---|---|
+| `KEYSTORE_B64` | 릴리스 키(`cineday-release.jks`)를 base64로 바꾼 한 줄 |
+| `KEYSTORE_PASS` | 그 키의 비밀번호 |
+
+키 파일은 저장소에 올리지 않아요(`.gitignore`에 `*.jks`). 키를 잃어버리면 다음 업데이트를 덮어 설치할 수 없으니 따로 안전하게 보관해 주세요.
+
+**Obtainium 설정** (폰에서 한 번만)
+1. [Obtainium](https://github.com/ImranR98/Obtainium/releases)을 설치해요.
+2. **Add App**에서 App Source URL에 `https://github.com/johnleeyj82-coder/0zong-cinema`를 넣고 추가해요.
+3. 설치 버튼을 누르면 최신 APK가 설치되고, 그다음부터 새 릴리스가 나오면 알림이 와요.
+4. 저장소가 **비공개**라면: GitHub에서 Fine-grained 토큰(이 저장소만, **Contents: Read-only**)을 만들어 Obtainium 설정 > Sources > GitHub의 Personal Access Token에 넣어야 해요. 지금은 공개 저장소라 필요 없어요.
+
+앱 안에서도 열 때마다 최신 릴리스를 확인해서, 새 버전이 있으면 맨 위에 "새 버전이 나왔어요" 배너를 띄워요. 누르면 Obtainium을 열고, 없으면 릴리스 페이지를 열어요.
+
+**백업**: 설정 탭 > 백업에서 채점 기록과 마라톤 설정을 파일로 저장하고 불러올 수 있어요.
 
 TMDB 키는 저장소 **Settings > Secrets and variables > Actions**에 `TMDB_KEY`로 넣어 두면 앱에 들어가요. 넣지 않았다면 앱의 설정 탭에서 입력해도 돼요.
 `.env`는 더 이상 저장소에 올리지 않아요(`.env.example` 참고).
@@ -40,7 +59,7 @@ TMDB 키는 저장소 **Settings > Secrets and variables > Actions**에 `TMDB_KE
 ```bash
 npm ci
 npm run cap:sync          # 웹 빌드 후 android/ 로 복사
-npm run apk               # Android SDK가 있으면 android/app/build/outputs/apk/debug/ 에 APK
+npm run apk               # Android SDK가 있으면 android/app/build/outputs/apk/debug/ 에 디버그 APK (릴리스와 서명이 달라 덮어 설치는 안 돼요)
 ```
 
 ### 알아둘 점

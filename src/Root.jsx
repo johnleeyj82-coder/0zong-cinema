@@ -4,6 +4,7 @@ import Records from './rate/Records.jsx'
 import RateSheet from './rate/RateSheet.jsx'
 import Planner from './marathon/Planner.jsx'
 import { useMarathon } from './marathon/store.js'
+import UpdateBanner from './UpdateBanner.jsx'
 import './marathon/marathon.css'
 
 const Summary = lazy(() => import('./marathon/Summary.jsx'))
@@ -29,6 +30,7 @@ export default function Root() {
   return (
     <MotionConfig reducedMotion="user">
       <div className={`root-shell tab-${tab}`}>
+        <UpdateBanner />
         <main className="root-pane">
           {tab === 'plan' && <Planner onRate={openRate} />}
           {tab === 'rate' && <Records />}

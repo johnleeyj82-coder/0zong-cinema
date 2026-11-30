@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useMarathon, defaultWindows, isFullDay, MAX_DAYS } from './store.js'
 import { cgvSites, hm, toMin } from './providers.js'
 import { CHAINS, CINEQ, INDIE } from './theaters.js'
+import { saveBackup, restoreBackup } from '../backup.js'
+import { APP_VERSION } from '../update.js'
 
 const Head = ({ chain, children }) => <h2 className="set-h" style={{ '--ch': CHAINS[chain].color }}><i />{children}</h2>
 
@@ -13,6 +15,14 @@ export default function Settings() {
   const [cgvErr, setCgvErr] = useState('')
   const [region, setRegion] = useState('서울')
   const [mega, setMega] = useState({ code: '', name: '' })
+  const [paste, setPaste] = useState(null)
+  const [restoreMsg, setRestoreMsg] = useState('')
+  const doRestore = text => {
+    const n = restoreBackup(text)
+    if (!n) return setRestoreMsg('알아볼 수 없는 내용이에요. CINEDAY 백업 파일인지 확인해 주세요.')
+    setRestoreMsg('불러왔어요. 잠시 뒤 앱을 다시 열어요.')
+    setTimeout(() => location.reload(), 700)
+  }
 
   useEffect(() => { cgvSites().then(setRegions).catch(() => setCgvErr('CGV 지점 목록을 못 불러왔어요. 앱에서 열면 보여요.')) }, [])
 
@@ -120,6 +130,28 @@ export default function Settings() {
           <button className="mm-btn ghost sm" onClick={() => st.set({ films: {} })}>포스터 정보 새로 받기</button>
         </div>
       </section>
+
+      <section className="mm-card">
+        <h2>백업</h2>
+        <p className="mm-help" style={{ marginTop: 0 }}>채점 기록과 마라톤 설정을 파일 하나로 저장해요. 앱을 지우기 전에 저장해 두고, 새로 설치한 뒤 불러오면 그대로 돌아와요.</p>
+        <div className="mm-row">
+          <button className="mm-btn sm" onClick={() => saveBackup().catch(() => {})}>백업 파일 저장</button>
+          <label className="mm-btn ghost sm">파일에서 불러오기
+            <input type="file" accept="application/json,.json,.txt" hidden onChange={async e => {
+              const f = e.target.files?.[0]; e.target.value = ''
+              if (f) doRestore(await f.text())
+            }} />
+          </label>
+          <button className="mm-btn ghost sm" onClick={() => setPaste(p => p == null ? '' : null)}>붙여넣어 불러오기</button>
+        </div>
+        {paste != null && <>
+          <textarea className="mm-wide set-paste" rows="4" placeholder="백업 내용을 붙여넣어 주세요" value={paste} onChange={e => setPaste(e.target.value)} />
+          <button className="mm-btn pri sm" disabled={!paste.trim()} onClick={() => doRestore(paste)}>불러오기</button>
+        </>}
+        {restoreMsg && <p className="mm-help">{restoreMsg}</p>}
+      </section>
+
+      <p className="mm-help small center set-ver">CINEDAY {APP_VERSION ? `v${APP_VERSION}` : '개발 빌드'}</p>
     </div>
   )
 }

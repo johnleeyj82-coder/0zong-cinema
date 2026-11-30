@@ -1,21 +1,57 @@
-# 안드로이드 APK 자동 빌드
-# 이 브랜치나 main에 올리면 APK를 만들어 Releases에 올려요. (Actions 탭에서 수동 실행도 돼요)
-# TMDB 키는 저장소 Settings > Secrets and variables > Actions 에 TMDB_KEY 로 넣어 두면 앱에 들어가요.
-name: Android APK
+# 안드로이드 APK 자동 릴리스
+# main에 push할 때마다: 버전을 1 올리고(v0.1.N) → 고정 키로 서명한 APK를 빌드 → GitHub Releases에 올려요.
+# 폰의 Obtainium이 새 릴리스를 보고 업데이트 알림을 띄워요.
+#
+# 필요한 저장소 Secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_B64   릴리스 서명 키(.jks)를 base64로 바꾼 값
+#   KEYSTORE_PASS  그 키의 비밀번호
+#   TMDB_KEY       (선택) TMDB API 키
+name: Android release
 
 on:
   push:
-    branches: [main, feat/marathon-app]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# 동시에 두 번 돌면 같은 버전 번호를 쓸 수 있어서 하나씩만 돌려요
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+env:
+  APP_NAME: CINEDAY
+
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::KEYSTORE_B64 / KEYSTORE_PASS Secrets가 없어요. README의 '자동 업데이트' 항목대로 등록한 뒤 Actions에서 다시 실행해 주세요."
+            exit 1
+          fi
+
+      - name: Next version
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 지금까지 올린 v0.1.N 태그 중 가장 큰 N + 1
+          last=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[].tag_name' \
+            | sed -n 's/^v0\.1\.\([0-9]\+\)$/\1/p' | sort -n | tail -1)
+          n=$(( ${last:-0} + 1 ))
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+          echo "name=0.1.$n" >> "$GITHUB_OUTPUT"
+          echo "다음 버전: 0.1.$n (versionCode $n)"
 
       - uses: actions/setup-node@v4
         with:
@@ -33,25 +69,38 @@ jobs:
       - name: Build web and sync to Android
         env:
           VITE_TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          VITE_APP_VERSION: ${{ steps.ver.outputs.name }}
+          VITE_REPO: ${{ github.repository }}
         run: npm run cap:sync
 
-      - name: Build APK
+      - name: Build signed APK
         working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../cineday.apk
+          ./gradlew assembleRelease --no-daemon \
+            -PversionCode=${{ steps.ver.outputs.n }} -PversionName=${{ steps.ver.outputs.name }}
+          rm -f "$KEYSTORE_FILE"
+          cp app/build/outputs/apk/release/app-release.apk "../${APP_NAME}-${{ steps.ver.outputs.name }}.apk"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cineday-apk
-          path: cineday.apk
+      - name: Verify signature
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "${APP_NAME}-${{ steps.ver.outputs.name }}.apk" | grep -E "SHA-256|Signer"
 
-      - name: Publish to Releases
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-${{ github.run_number }}
-          name: CINEDAY APK ${{ github.run_number }}
-          prerelease: true
-          body: 휴대폰에서 아래 cineday.apk 를 눌러 받고 설치하세요. (처음 한 번 "출처를 알 수 없는 앱 설치" 허용 필요)
-          files: cineday.apk
+          tag_name: v${{ steps.ver.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ env.APP_NAME }} ${{ steps.ver.outputs.name }}
+          make_latest: true
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Obtainium에 이 저장소를 등록해 두면 자동으로 업데이트 알림이 와요.
+          files: ${{ env.APP_NAME }}-${{ steps.ver.outputs.name }}.apk

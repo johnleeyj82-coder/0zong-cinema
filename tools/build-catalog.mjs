@@ -41,7 +41,7 @@ const out = []
 
 /* CGV */
 try {
-  const r = await req('https://cgv.co.kr/api/v1/booking/searchRegnList?coCd=A420', { headers: { Accept: 'application/json', Referer: 'https://cgv.co.kr/' } })
+  const r = await req('https://cgv.co.kr/api/v1/booking/searchRegnList?coCd=A420', { headers: { Accept: 'application/json', Origin: 'https://cgv.co.kr', Referer: 'https://cgv.co.kr/' } }, 2)
   const j = await r.json()
   log('CGV sample', JSON.stringify(j).slice(0, 600))
   for (const g of j.data || []) for (const s of g.siteList || []) {
@@ -76,24 +76,19 @@ try {
 } catch (e) { log('MEGA schedulePage failed', e.message) }
 
 /* 메가박스 */
-for (const area of ['10', '30', '35', '45', '55', '65', '70', '80']) {
-  try {
-    const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '')
-    const body = new URLSearchParams({ playDe: d, sellChnlCd: 'ONLINE', brchNoListCnt: '1', areaCd1: area, spclbYn1: 'N', theabKindCd1: '', brchNo1: '' })
-    const r = await req('https://www.megabox.co.kr/on/oh/ohb/SimpleBooking/selectBokdList.do', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' } })
-    const j = await r.json()
-    const list = j.areaBrchList || []
-    if (area === '10') log('MEGA sample', Object.keys(j).join(','), JSON.stringify(list.slice(0, 2)))
-    list.forEach(b => { if (b.brchNo && !mega.has(b.brchNo)) mega.set(b.brchNo, { code: b.brchNo, name: (b.brchNm || '').replace(/&amp;/g, '&'), areaCd: b.areaCd, areaNm: b.areaCdNm || b.areaNm || '' }) })
-    log('MEGA area', area, list.length)
-  } catch (e) { log('MEGA area failed', area, e.message) }
-  await sleep(300)
-}
+try {
+  const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '')
+  const r = await req('https://www.megabox.co.kr/on/oh/ohb/SimpleBooking/selectBokdList.do', { method: 'POST', body: JSON.stringify({ playDe: d, brchNo1: '1351', crtDe: d }), headers: { 'Content-Type': 'application/json;charset=UTF-8', Origin: 'https://www.megabox.co.kr', Referer: 'https://www.megabox.co.kr/booking' } })
+  const j = await r.json()
+  const list = j.areaBrchList || []
+  log('MEGA json', Object.keys(j).join(','), list.length, JSON.stringify(list.slice(0, 2)).slice(0, 500))
+  list.forEach(b => { if (b.brchNo && !mega.has(b.brchNo)) mega.set(b.brchNo, { code: b.brchNo, name: (b.brchNm || '').replace(/&amp;/g, '&'), areaCd: b.areaCd, areaNm: b.areaCdNm || '' }) })
+} catch (e) { log('MEGA json failed', e.message) }
 log('MEGA total', mega.size)
 for (const b of mega.values()) {
   let lat, lng, address = ''
   try {
-    const r = await req('https://www.megabox.co.kr/on/oh/ohc/Brch/infoPage.do', { method: 'POST', body: new URLSearchParams({ brchNo: b.code }), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 2)
+    const r = await req('https://www.megabox.co.kr/on/oh/ohc/Brch/infoPage.do', { method: 'POST', body: new URLSearchParams({ brchNo: b.code }), headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://www.megabox.co.kr', Referer: 'https://www.megabox.co.kr/theater?brchNo=' + b.code } }, 2)
     const html = await r.text()
     const la = html.match(/(?:lat=|mapLat\s*[:=]\s*["']?)(-?\d+\.\d+)/i), ln = html.match(/(?:lng=|mapLng\s*[:=]\s*["']?)(-?\d+\.\d+)/i)
     lat = la ? +la[1] : undefined; lng = ln ? +ln[1] : undefined

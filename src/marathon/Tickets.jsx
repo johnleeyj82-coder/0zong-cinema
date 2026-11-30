@@ -35,7 +35,6 @@ export default function Tickets({ onRate, goPlan, say }) {
   return (
     <div className="tk">
       <header className="pg-head">
-        <span className="pg-k">TICKETS</span>
         <h1>내 마라톤</h1>
         <p>{cart.length ? `${days.length}일 · ${cart.length}편 · 약 ${Math.round(totalMin / 60)}시간` : '담은 회차가 여기 모여요'}</p>
       </header>

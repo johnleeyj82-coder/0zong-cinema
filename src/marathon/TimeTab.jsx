@@ -20,7 +20,6 @@ export default function TimeTab() {
   return (
     <div className="tm">
       <header className="pg-head">
-        <span className="pg-k">TIME</span>
         <h1>시간</h1>
         <p>오늘부터 며칠, 그리고 날마다 볼 수 있는 시간을 정해요.</p>
       </header>
@@ -57,7 +56,7 @@ export default function TimeTab() {
                 {w.map(([a, b], i) => (
                   <span key={i} className="mm-range">
                     <input type="time" value={fmtIn(a)} onChange={e => setWin(d, i, 0, e.target.value)} />
-                    <span>–</span>
+                    <span>~</span>
                     <input type="time" value={fmtIn(b)} onChange={e => setWin(d, i, 1, e.target.value)} />
                     {w.length > 1 && <button aria-label="이 시간대 빼기" onClick={() => st.setWindows(d, w.filter((_, k) => k !== i))}>✕</button>}
                   </span>

@@ -9,7 +9,6 @@ export default function RecordsHub({ onRate }) {
   return (
     <div className="hub">
       <header className="pg-head">
-        <span className="pg-k">LOG</span>
         <h1>기록</h1>
         <div className="seg hub-seg" role="tablist">
           <button role="tab" aria-selected={view === 'films'} onClick={() => setView('films')}>채점 기록</button>

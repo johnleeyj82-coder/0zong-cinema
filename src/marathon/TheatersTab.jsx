@@ -46,7 +46,6 @@ export default function TheatersTab({ say }) {
   return (
     <div className="th-page">
       <header className="pg-head">
-        <span className="pg-k">THEATERS</span>
         <h1>영화관</h1>
         <p>{st.picked.length ? `내 극장 ${st.picked.length}곳의 시간표를 불러와요` : '고른 극장이 없으면 가까운 극장을 추천해요'}
           <button className="pg-loc" onClick={findMe}>{st.loc ? '위치 새로고침' : '내 위치 켜기'}</button></p>

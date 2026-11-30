@@ -24,7 +24,7 @@ export function loadImage(url) {
   })
 }
 export async function fontsReady() {
-  try { await Promise.all(["400 20px 'Bebas Neue'", "700 50px 'IBM Plex Sans KR'", "500 17px 'IBM Plex Sans KR'"].map(f => document.fonts.load(f, '가A1'))) } catch { /* 기본 글꼴로 그려요 */ }
+  try { await Promise.all(["400 20px 'Bebas Neue'", "700 50px 'Pretendard Variable'", "500 17px 'Pretendard Variable'"].map(f => document.fonts.load(f, '가A1'))) } catch { /* 기본 글꼴로 그려요 */ }
 }
 
 function drawArt(c, x, y, w, h, img, s, color) {
@@ -35,7 +35,7 @@ function drawArt(c, x, y, w, h, img, s, color) {
   } else {
     const g = c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, color); g.addColorStop(1, shade(color)); c.fillStyle = g; c.fillRect(x, y, w, h)
     c.fillStyle = 'rgba(21,16,12,.35)'; for (let i = 0; i < 8; i++) { rr(c, x + 14, y + 18 + i * 54, 18, 28, 4); c.fill(); rr(c, x + w - 32, y + 18 + i * 54, 18, 28, 4); c.fill() }
-    c.fillStyle = 'rgba(21,16,12,.75)'; c.font = "700 150px 'IBM Plex Sans KR'"; c.textAlign = 'center'; c.fillText([...s.title][0] || '?', x + w / 2, y + h / 2 + 52); c.textAlign = 'left'
+    c.fillStyle = 'rgba(21,16,12,.75)'; c.font = "700 150px 'Pretendard Variable'"; c.textAlign = 'center'; c.fillText([...s.title][0] || '?', x + w / 2, y + h / 2 + 52); c.textAlign = 'left'
   }
   const R = seeded(s.st + 7); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(255,255,255,${R() * 0.05})`; c.fillRect(x + R() * w, y + R() * h, 1.5, 1.5) }
   c.restore()
@@ -58,21 +58,21 @@ export function drawTicket(c, s, ox, oy, { img, idx, total, rating }) {
 
   const ix = ox + 380
   c.fillStyle = mute; c.font = "400 20px 'Bebas Neue'"; c.fillText(`CINEDAY MARATHON   ADMIT ONE   No. ${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`, ix, oy + 52)
-  c.fillStyle = ink; fit(c, s.title, "700 $px 'IBM Plex Sans KR'", 50, 520, 30); c.fillText(s.title, ix, oy + 112)
+  c.fillStyle = ink; fit(c, s.title, "700 $px 'Pretendard Variable'", 50, 520, 30); c.fillText(s.title, ix, oy + 112)
   c.fillStyle = shade(color); c.font = "400 26px 'Bebas Neue'"; c.fillText([s.original, s.fmt].filter(Boolean).join('   ').toUpperCase().slice(0, 40), ix, oy + 150)
 
   const fy = oy + TH - 150
   c.strokeStyle = 'rgba(60,45,30,.22)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ix, fy - 18); c.lineTo(ox + 890, fy - 18); c.stroke()
-  const field = (lx, lab, val, sub) => { c.fillStyle = mute; c.font = "400 18px 'Bebas Neue'"; c.fillText(lab, lx, fy + 6); c.fillStyle = ink; fit(c, val, "400 $px 'Bebas Neue'", 46, ox + 895 - lx, 28); c.fillText(val, lx, fy + 56); if (sub) { c.fillStyle = mute; c.font = "500 17px 'IBM Plex Sans KR'"; c.fillText(sub, lx, fy + 84) } }
+  const field = (lx, lab, val, sub) => { c.fillStyle = mute; c.font = "400 18px 'Bebas Neue'"; c.fillText(lab, lx, fy + 6); c.fillStyle = ink; fit(c, val, "400 $px 'Bebas Neue'", 46, ox + 895 - lx, 28); c.fillText(val, lx, fy + 56); if (sub) { c.fillStyle = mute; c.font = "500 17px 'Pretendard Variable'"; c.fillText(sub, lx, fy + 84) } }
   const dTxt = `${d.md} ${d.en}`; c.font = "400 46px 'Bebas Neue'"; const dW = c.measureText(dTxt).width
   field(ix, 'DATE', dTxt, `${d.ko}요일`)
   field(ix + Math.max(190, dW + 44), 'SHOWTIME', `${hm(s.st)} - ${hm(endOf(s))}`, s.en == null ? '종료 시간은 예상' : '')
   c.fillStyle = mute; c.font = "400 18px 'Bebas Neue'"; c.fillText('THEATER', ix, fy + 122); const lw = c.measureText('THEATER').width
-  c.fillStyle = ink; c.font = "700 22px 'IBM Plex Sans KR'"; c.fillText(s.theater, ix + lw + 14, fy + 124)
+  c.fillStyle = ink; c.font = "700 22px 'Pretendard Variable'"; c.fillText(s.theater, ix + lw + 14, fy + 124)
 
   const sx = stubX + 34
   c.fillStyle = mute; c.font = "400 18px 'Bebas Neue'"; c.fillText('ADMIT ONE', sx, oy + 50)
-  c.fillStyle = ink; c.font = "700 74px 'IBM Plex Sans KR'"; c.fillText(d.ko, sx, oy + 132); const kw = c.measureText(d.ko).width
+  c.fillStyle = ink; c.font = "700 74px 'Pretendard Variable'"; c.fillText(d.ko, sx, oy + 132); const kw = c.measureText(d.ko).width
   c.font = "400 34px 'Bebas Neue'"; c.fillText(d.md, sx + kw + 16, oy + 92); c.fillStyle = shade(color); c.fillText(hm(s.st), sx + kw + 16, oy + 130)
   const B = seeded(s.st + idx * 13); let bx = sx; c.fillStyle = ink
   while (bx < ox + TW - 34) { const bw = 1 + Math.floor(B() * 4); c.fillRect(bx, oy + TH - 150, bw, 92); bx += bw + 1 + Math.floor(B() * 4) }
@@ -97,12 +97,12 @@ export async function ticketsCanvas(items, { posterOf, ratingOf, single } = {}) 
   if (!single) {
     const a = dInfo(items[0].date), b = dInfo(items[items.length - 1].date)
     c.fillStyle = '#e9b872'; c.font = "400 26px 'Bebas Neue'"; c.fillText(`CINEDAY MARATHON   ${a.md} - ${b.md}`, pad, pad + 30)
-    c.fillStyle = '#f3eadb'; c.font = "700 64px 'IBM Plex Sans KR'"; c.fillText('영화관에서 살아보기', pad, pad + 108)
+    c.fillStyle = '#f3eadb'; c.font = "700 64px 'Pretendard Variable'"; c.fillText('영화관에서 살아보기', pad, pad + 108)
     const tot = items.reduce((x, s) => x + (endOf(s) - s.st), 0)
-    c.fillStyle = '#cfc3b1'; c.font = "500 22px 'IBM Plex Sans KR'"; c.fillText(`${items.length}편   ${Math.floor(tot / 60)}시간 ${tot % 60}분   ${new Set(items.map(s => s.theater)).size}개 극장`, pad, pad + 150)
+    c.fillStyle = '#cfc3b1'; c.font = "500 22px 'Pretendard Variable'"; c.fillText(`${items.length}편   ${Math.floor(tot / 60)}시간 ${tot % 60}분   ${new Set(items.map(s => s.theater)).size}개 극장`, pad, pad + 150)
   }
   items.forEach((s, i) => drawTicket(c, s, pad, pad + head + i * (TH + gap), { img: imgs[i], idx: single ? single.idx : i, total: single ? single.total : items.length, rating: ratingOf?.(s) }))
-  if (!single) { c.fillStyle = '#6f665a'; c.font = "500 15px 'IBM Plex Sans KR'"; c.fillText('Poster images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.', pad, H - 30) }
+  if (!single) { c.fillStyle = '#6f665a'; c.font = "500 15px 'Pretendard Variable'"; c.fillText('Poster images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.', pad, H - 30) }
   return cv
 }
 
@@ -115,7 +115,7 @@ export async function summaryCanvas(rows, stats) {
   const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2
   const c = cv.getContext('2d'); c.scale(2, 2); c.fillStyle = '#15100c'; c.fillRect(0, 0, W, H)
   c.fillStyle = '#e9b872'; c.font = "400 28px 'Bebas Neue'"; c.fillText(`CINEDAY MARATHON   ${stats.range}`, pad, pad + 20)
-  c.fillStyle = '#f3eadb'; c.font = "700 66px 'IBM Plex Sans KR'"; c.fillText('마라톤 결산', pad, pad + 100)
+  c.fillStyle = '#f3eadb'; c.font = "700 66px 'Pretendard Variable'"; c.fillText('마라톤 결산', pad, pad + 100)
   const box = (x, lab, val) => { c.fillStyle = '#1e1712'; rr(c, x, pad + 140, 300, 120, 16); c.fill(); c.fillStyle = '#958a7b'; c.font = "400 20px 'Bebas Neue'"; c.fillText(lab, x + 24, pad + 178); c.fillStyle = '#f3eadb'; c.font = "400 60px 'Bebas Neue'"; c.fillText(val, x + 24, pad + 238) }
   box(pad, 'FILMS', String(stats.films)); box(pad + 320, 'SCREEN TIME', stats.time); box(pad + 640, 'THEATERS', String(stats.theaters))
   rows.forEach((r, i) => {
@@ -124,13 +124,13 @@ export async function summaryCanvas(rows, stats) {
     c.save(); rr(c, pad + 70, y + 10, 86, 128, 10); c.clip()
     if (imgs[i]) c.drawImage(imgs[i], pad + 70, y + 10, 86, 128); else { c.fillStyle = filmColor(r.key); c.fillRect(pad + 70, y + 10, 86, 128) }
     c.restore()
-    c.fillStyle = '#f3eadb'; fit(c, r.title, "700 $px 'IBM Plex Sans KR'", 34, 560, 22); c.fillText(r.title, pad + 182, y + 62)
-    c.fillStyle = '#cfc3b1'; c.font = "500 19px 'IBM Plex Sans KR'"; c.fillText(`${r.when}   ${r.theater}`, pad + 182, y + 100)
+    c.fillStyle = '#f3eadb'; fit(c, r.title, "700 $px 'Pretendard Variable'", 34, 560, 22); c.fillText(r.title, pad + 182, y + 62)
+    c.fillStyle = '#cfc3b1'; c.font = "500 19px 'Pretendard Variable'"; c.fillText(`${r.when}   ${r.theater}`, pad + 182, y + 100)
     c.fillStyle = r.total != null ? '#e9b872' : '#6f665a'; c.font = "400 48px 'Bebas Neue'"; c.textAlign = 'right'
     c.fillText(r.total != null ? `${r.star.toFixed(1)}` : '-', W - pad, y + 70)
     c.fillStyle = '#958a7b'; c.font = "400 20px 'Bebas Neue'"; c.fillText(r.total != null ? `${r.total} PT` : 'NOT RATED', W - pad, y + 100); c.textAlign = 'left'
     c.strokeStyle = '#33291f'; c.lineWidth = 1; c.beginPath(); c.moveTo(pad, y + rowH - 2); c.lineTo(W - pad, y + rowH - 2); c.stroke()
   })
-  c.fillStyle = '#6f665a'; c.font = "500 15px 'IBM Plex Sans KR'"; c.fillText('Poster images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.', pad, H - 30)
+  c.fillStyle = '#6f665a'; c.font = "500 15px 'Pretendard Variable'"; c.fillText('Poster images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.', pad, H - 30)
   return cv
 }

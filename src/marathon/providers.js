@@ -4,7 +4,7 @@
  * 웹 브라우저에서는 극장 서버가 막기 때문에 실패하고, 그때는 저장된 시간표(스냅샷)를 써요.
  * 극장 내부 주소라 사이트가 바뀌면 깨질 수 있어요.
  */
-import { BOOKING_URL } from './theaters.js'
+import { BOOKING_URL, fullName } from './theaters.js'
 
 const UA_HEADERS = { 'Accept': 'application/json, text/plain, */*' }
 
@@ -62,6 +62,34 @@ async function cgv(t, date) {
 }
 
 /* ── 메가박스 ─────────────────────────────── */
+/** 응답 어디에 있든 {brchNo, brchNm} 목록을 찾아요 */
+function findBranches(o, out = new Map(), depth = 0) {
+  if (!o || typeof o !== 'object' || depth > 4) return out
+  if (Array.isArray(o)) {
+    o.forEach(x => {
+      if (x && x.brchNo && x.brchNm && !out.has(x.brchNo)) out.set(x.brchNo, { code: String(x.brchNo), name: cleanTitle(x.brchNm), group: x.areaCdNm || x.areaNm || '' })
+      else findBranches(x, out, depth + 1)
+    })
+  } else Object.values(o).forEach(v => findBranches(v, out, depth + 1))
+  return out
+}
+/** 메가박스 전체 지점 목록 (앱에서만 동작) */
+export async function megaSites() {
+  const d = ymd(new Date())
+  const tries = [
+    () => getJson('https://www.megabox.co.kr/on/oh/ohb/SimpleBooking/selectBokdList.do', {
+      method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Referer: 'https://www.megabox.co.kr/booking' },
+      body: JSON.stringify({ playDe: d, brchNo1: '1351', crtDe: d }) }),
+    () => getJson('https://www.megabox.co.kr/on/oh/ohc/Brch/schedulePage.do', {
+      method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Referer: 'https://www.megabox.co.kr/booking/timetable' },
+      body: JSON.stringify({ masterType: 'brch', detailType: 'area', brchNo: '1372', firstAt: 'Y', brchNo1: '1372', crtDe: d, playDe: d }) }),
+  ]
+  for (const t of tries) {
+    try { const list = [...findBranches(await t()).values()]; if (list.length > 20) return list } catch { /* 다음 방법 */ }
+  }
+  throw new Error('megabox list')
+}
+
 async function mega(t, date) {
   const j = await getJson('https://www.megabox.co.kr/on/oh/ohc/Brch/schedulePage.do', {
     method: 'POST',
@@ -131,7 +159,24 @@ async function dtryx(t, date) {
   }
 }
 
-const FETCHERS = { cgv, mega, cineq, dtryx }
+/* ── 롯데시네마 ─────────────────────────────── */
+async function lotte(t, date) {
+  const body = new URLSearchParams({ paramList: JSON.stringify({ MethodName: 'GetPlaySequence', channelType: 'HO', osType: 'W', osVersion: navigator.userAgent, playDate: ymd(date, '-'), cinemaID: t.code, representationMovieCode: '' }) })
+  const r = await fetch('https://www.lottecinema.co.kr/LCWS/Ticketing/TicketingData.aspx', {
+    method: 'POST', body: body.toString(),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', Accept: 'application/json, text/javascript, */*; q=0.01', Referer: 'https://www.lottecinema.co.kr/NLCHS/Ticketing' },
+  })
+  if (!r.ok) throw new Error(`${r.status}`)
+  const j = await r.json()
+  if (j.IsOK === false) throw new Error('lotte')
+  return (j.PlaySeqs?.Items || []).filter(x => x.MovieNameKR && x.StartTime).map(x => {
+    const st = toMin(x.StartTime); let en = x.EndTime ? toMin(x.EndTime) : null; if (en != null && en < st) en += 1440
+    const fmt = [x.FilmNameKR !== '2D' ? x.FilmNameKR : '', x.ScreenDivisionNameKR && x.ScreenDivisionNameKR !== '일반' ? x.ScreenDivisionNameKR : ''].filter(Boolean).join(' ')
+    return { title: cleanTitle(x.MovieNameKR), st, en, left: seat(x.BookingSeatCount), total: seat(x.TotalSeatCount), fmt }
+  })
+}
+
+const FETCHERS = { cgv, mega, cineq, dtryx, lotte }
 
 /** 극장 하나, 날짜 하나 → 세션 목록 */
 export async function fetchTheaterDay(t, date) {
@@ -142,7 +187,7 @@ export async function fetchTheaterDay(t, date) {
     .map(r => ({
       id: `${t.id}|${d}|${r.st}|${titleKey(r.title)}`,
       key: titleKey(r.title), title: r.title,
-      theaterId: t.id, theater: t.name, area: t.area || '', chain: t.chain,
+      theaterId: t.id, theater: fullName(t), area: t.area || '', chain: t.chain,
       url: BOOKING_URL[t.chain](t),
       date: d, st: r.st, en: r.en ?? null, fmt: r.fmt || '',
       left: r.left ?? null, total: r.total ?? null,
@@ -155,10 +200,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
  * 하루치를 극장마다 불러와요. CGV는 한꺼번에 많이 부르면 막혀서, 동시에 3개씩 + 실패하면 두 번 더 시도해요.
  * 반환: { ok: Map(theaterId → sessions), failed: [극장 이름] }
  */
-export async function fetchDay(theaters, date, onProgress) {
+export async function fetchDay(theaters, date, onTheater) {
   const dt = new Date(date + 'T00:00:00')
   const ok = new Map(), failed = []
-  let i = 0, done = 0
+  let i = 0
   async function worker() {
     while (i < theaters.length) {
       const t = theaters[i++]
@@ -166,8 +211,8 @@ export async function fetchDay(theaters, date, onProgress) {
       for (let a = 0; a < 3 && !got; a++) {
         try { got = await fetchTheaterDay(t, dt) } catch { if (a < 2) await wait(700 * (a + 1)) }
       }
-      if (got) ok.set(t.id, got); else failed.push(t.name)
-      onProgress?.(++done, theaters.length)
+      if (got) ok.set(t.id, got); else failed.push(fullName(t))
+      onTheater?.(t, got)
     }
   }
   await Promise.all(Array.from({ length: 3 }, worker))

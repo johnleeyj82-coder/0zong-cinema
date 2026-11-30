@@ -3,7 +3,6 @@
  */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEFAULT_CGV, CGV_CODES, DEFAULT_MEGA, DEFAULT_INDIE } from './theaters.js'
 import { ymd } from './providers.js'
 
 export const today = () => ymd(new Date(), '-')
@@ -19,20 +18,22 @@ export const useMarathon = create(persist((set, get) => ({
   /* 설정 */
   days: 3,                   // 오늘부터 며칠 (1~7)
   windows: {},               // { 'YYYY-MM-DD': [[from,to], ...] }
-  cgvPicked: DEFAULT_CGV,    // 지점 이름
-  cgvCodes: CGV_CODES,       // 이름 → siteNo (빠진 건 API에서 채움)
-  mega: DEFAULT_MEGA,
-  cineqOn: true,
-  indie: DEFAULT_INDIE,      // 디트릭스 극장 코드
+  picked: [],                // 고른 극장 {id, chain, code, name, brand?, lat?, lng?}. 처음엔 비어 있어요
+  cgvList: [],               // CGV 지점 목록(앱에서 받아 저장) [{code,name,group}]
+  megaList: [],              // 메가박스 지점 목록(앱에서 받아 저장)
+  listsAt: 0,                // 위 두 목록을 받은 때
+  loc: null,                 // 내 위치 { lat, lng, at }
   tmdbKey: '',
   onlyRecent: false,         // 최근 2주 안 개봉작만
   pinned: [],                // 고정한 극장 theaterId (비어 있으면 전체)
   mode: 'film',              // film | time
+  posterView: 'strip',       // strip(넘겨보기) | grid(한눈에)
 
   /* 데이터 */
   sessions: [],
   source: 'none',            // live | snapshot | none
   dayAt: {},                 // 'YYYY-MM-DD' → { at, sig } 마지막으로 불러온 때
+  loadingIds: {},            // 'date|theaterId' → true 불러오는 중
   dayErr: {},                // 'YYYY-MM-DD' → 못 불러온 극장 이름들
   films: {},                 // key → { title, poster, release, tmdbId }
   hidden: [],                // 안 볼 영화 key
@@ -52,6 +53,15 @@ export const useMarathon = create(persist((set, get) => ({
       dayAt: { ...s.dayAt, [date]: { at: Date.now(), sig } }, dayErr: { ...s.dayErr, [date]: failed },
     }
   }),
+  /** 극장 하나 결과를 바로 넣어요(다 끝날 때까지 기다리지 않게) */
+  mergeTheater: (date, id, list) => set(s => ({
+    sessions: [...s.sessions.filter(x => !(x.date === date && x.theaterId === id) && !x.theaterId.startsWith('snap:') && x.date >= today()), ...list],
+    source: 'live',
+  })),
+  togglePick: t => set(s => ({
+    picked: s.picked.some(x => x.id === t.id) ? s.picked.filter(x => x.id !== t.id)
+      : [...s.picked, { id: t.id, chain: t.chain, code: t.code, name: t.name, brand: t.brand, lat: t.lat, lng: t.lng, region: t.region }],
+  })),
   windowsOf: d => get().windows[d] || defaultWindows(d),
   setWindows: (d, w) => set(s => ({ windows: { ...s.windows, [d]: w } })),
   togglePin: id => set(s => ({ pinned: s.pinned.includes(id) ? s.pinned.filter(x => x !== id) : [...s.pinned, id] })),
@@ -61,13 +71,12 @@ export const useMarathon = create(persist((set, get) => ({
   clearCart: () => set({ cart: [] }),
   markRated: (id, info) => set(s => ({ rated: { ...s.rated, [id]: info } })),
 }), {
-  name: '0zong-marathon', version: 2,
-  partialize: ({ dayAt, ...rest }) => rest, // eslint-disable-line no-unused-vars
+  name: '0zong-marathon', version: 3,
+  partialize: ({ dayAt, loadingIds, ...rest }) => rest, // eslint-disable-line no-unused-vars
   migrate: (old, v) => {
-    if (v < 2) {
-      const { start, dtryx, fetchedAt, fetchErrors, cineq, ...rest } = old || {} // eslint-disable-line no-unused-vars
-      return { ...rest, days: 3, windows: {}, sessions: [], source: 'none', cineqOn: true, indie: DEFAULT_INDIE, cgvCodes: { ...CGV_CODES, ...(old?.cgvCodes || {}) } }
-    }
-    return old
+    // v3: 극장 고르는 방식이 바뀌어서 극장 선택은 비우고 시작해요 (장바구니·기록은 그대로)
+    const { start, dtryx, fetchedAt, fetchErrors, cineq, cgvPicked, cgvCodes, mega, cineqOn, indie, ...rest } = old || {} // eslint-disable-line no-unused-vars
+    if (v < 2) Object.assign(rest, { days: 3, windows: {} })
+    return { ...rest, picked: [], pinned: [], sessions: [], source: 'none' }
   },
 }))

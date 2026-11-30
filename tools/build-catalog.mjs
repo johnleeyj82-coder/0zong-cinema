@@ -51,13 +51,21 @@ try {
   log('CGV count', out.filter(x => x.chain === 'cgv').length, 'groups', [...new Set(out.filter(x => x.chain === 'cgv').map(x => x.group))].join('|'))
 } catch (e) { log('CGV list failed', e.message) }
 
+const mega = new Map()
 /* 메가박스: 목록 주소 탐색 */
 try {
   const r = await req('https://www.megabox.co.kr/theater/list')
   const html = await r.text()
-  const ms = [...html.matchAll(/brchNo=(\d{4})[^>]*>([^<]{1,30})</g)].slice(0, 8).map(m => m[1] + ':' + m[2].trim())
-  log('MEGA html', html.length, JSON.stringify(ms))
-  const i = html.indexOf('brchNo'); log('MEGA html snip', html.slice(Math.max(0, i - 300), i + 500).replace(/\s+/g, ' '))
+  const i = html.indexOf('theatherList'); const k = html.indexOf('theatherList', i + 20)
+  log('MEGA list snip', html.slice(k - 100, k + 1500).replace(/\s+/g, ' '))
+  const j2 = html.indexOf('brch-area-cd'); log('MEGA li snip', html.slice(j2 - 200, j2 + 600).replace(/\s+/g, ' '))
+  // <li data-brch-no="1372" brch-area-cd="10"> ... 이름 꼴을 넓게 시도
+  for (const m of html.matchAll(/<li[^>]*brch-area-cd="(\d+)"[^>]*>([\s\S]{0,400}?)<\/li>/g)) {
+    const no = (m[0].match(/brchNo[=:'"\s(]+(\d{4})/) || m[0].match(/data-brch-no="(\d+)"/) || m[0].match(/'(\d{4})'/) || [])[1]
+    const nm = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+    if (no && nm && !mega.has(no)) mega.set(no, { code: no, name: nm, areaCd: m[1], areaNm: '' })
+  }
+  log('MEGA html parsed', mega.size, JSON.stringify([...mega.values()].slice(0, 5)))
 } catch (e) { log('MEGA html failed', e.message) }
 try {
   const body = JSON.stringify({ masterType: 'brch', detailType: 'area', brchNo: '1372', firstAt: 'N', brchNo1: '1372', crtDe: '20261130', playDe: '20261201' })
@@ -68,7 +76,6 @@ try {
 } catch (e) { log('MEGA schedulePage failed', e.message) }
 
 /* 메가박스 */
-const mega = new Map()
 for (const area of ['10', '30', '35', '45', '55', '65', '70', '80']) {
   try {
     const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '')
@@ -109,7 +116,7 @@ try {
   for (const c of items) {
     if (!c.CinemaID || seen.has(String(c.CinemaID))) continue
     seen.add(String(c.CinemaID))
-    const LR = { '0001': '서울', '0002': '경기·인천', '0003': '충청', '0004': '전라', '0005': '경남·부산', '0006': '경북·대구', '0007': '강원', '0008': '제주' }
+    const LR = { '0001': '서울', '0002': '경기·인천', '0003': '충청', '0004': '전라', '0005': '경북·대구', '0006': '강원', '0007': '제주', '0101': '경남·부산' }
     out.push({ chain: 'lotte', code: `${c.DivisionCode}|${c.DetailDivisionCode}|${c.CinemaID}`, name: c.CinemaNameKR, group: c.DetailDivisionCode, region: c.DivisionCode === 1 ? (LR[c.DetailDivisionCode] || '') : '', lat: +c.Latitude || undefined, lng: +c.Longitude || undefined, address: c.CinemaAddrSummary || '', div: c.DivisionCode })
   }
   log('LOTTE details', JSON.stringify([...new Set(items.map(c => c.DivisionCode + '/' + c.DetailDivisionCode))]), 'sample names per detail', JSON.stringify(Object.fromEntries([...new Set(items.map(c => c.DetailDivisionCode))].map(d => [d, items.filter(c => c.DetailDivisionCode === d).slice(0, 4).map(c => c.DivisionCode + c.CinemaNameKR)]))))
